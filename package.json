@@ -21,7 +21,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "axios": "^1.13.5",
+    "axios": "^1.18.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^5.1.0",
@@ -52,9 +52,19 @@
   "pnpm": {
     "overrides": {
       "diff": "4.0.4",
-      "qs": "6.15.0",
-      "minimatch": ">=10.2.1",
-      "ajv": ">=6.14.0"
+      "body-parser": "2.3.0",
+      "brace-expansion@>=3.0.0": "5.0.9",
+      "fast-uri": "3.1.5",
+      "flatted": "3.4.2",
+      "follow-redirects": "1.16.0",
+      "form-data": "4.0.6",
+      "js-yaml": "4.3.1",
+      "minimatch@^10.0.0": "10.2.6",
+      "picomatch": "2.3.2",
+      "qs": "6.15.2",
+      "router>path-to-regexp": "8.4.2",
+      "eslint>ajv": "6.14.0",
+      "@eslint/eslintrc>ajv": "6.14.0"
     }
   }
 }
