@@ -1,56 +1,57 @@
-# Build stage
-FROM node:18-alpine AS builder
-
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+FROM node:22.22.1-alpine@sha256:8094c002d08262dba12645a3b4a15cd6cd627d30bc782f53229a2ec13ee22a00 AS build
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH
 
-# Install dependencies
+RUN corepack enable \
+    && corepack prepare pnpm@10.15.1 --activate
+
+COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
-# Copy source code
-COPY . .
+COPY tsconfig.json ./
+COPY src ./src
 
-# Build TypeScript
-RUN pnpm build
+RUN pnpm build \
+    && pnpm prune --prod
 
-# Production stage
-FROM node:18-alpine
+FROM node:22.22.1-alpine@sha256:8094c002d08262dba12645a3b4a15cd6cd627d30bc782f53229a2ec13ee22a00 AS runtime
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN apk add --no-cache \
+      'libcrypto3=3.5.7-r0' \
+      'libssl3=3.5.7-r0' \
+      'musl=1.2.5-r23' \
+      'musl-utils=1.2.5-r23' \
+      'zlib=1.3.2-r0'
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
+ENV NODE_ENV=production \
+    PORT=3000
 
-# Install production dependencies only
-RUN pnpm install --prod --frozen-lockfile
+COPY --chown=node:node package.json ./
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
 
-# Copy built files from builder
-COPY --from=builder /app/dist ./dist
+# Package managers are build tools and are not needed by the running API.
+RUN rm -rf \
+      /usr/local/lib/node_modules/npm \
+      /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm \
+      /usr/local/bin/npx \
+      /usr/local/bin/corepack \
+      /usr/local/bin/pnpm \
+      /usr/local/bin/pnpx \
+      /usr/local/bin/yarn \
+      /usr/local/bin/yarnpkg
 
-# Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
+USER node
 
-# Change ownership
-RUN chown -R nodejs:nodejs /app
-
-# Switch to non-root user
-USER nodejs
-
-# Expose port (Cloud Run will set PORT env var)
 EXPOSE 3000
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:' + (process.env.PORT || 3000) + '/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+  CMD node -e "require('http').get('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)}).on('error', () => process.exit(1))"
 
-# Start application
 CMD ["node", "dist/index.js"]
