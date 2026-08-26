@@ -20,8 +20,8 @@ RUN pnpm build \
 FROM node:22.22.1-alpine@sha256:8094c002d08262dba12645a3b4a15cd6cd627d30bc782f53229a2ec13ee22a00 AS runtime
 
 RUN apk add --no-cache \
-      'libcrypto3=3.5.7-r0' \
-      'libssl3=3.5.7-r0' \
+      'libcrypto3=3.5.8-r0' \
+      'libssl3=3.5.8-r0' \
       'musl=1.2.5-r23' \
       'musl-utils=1.2.5-r23' \
       'zlib=1.3.2-r0'
